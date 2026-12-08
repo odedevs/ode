@@ -1010,6 +1010,20 @@ install(
 configure_file(cmake/cmake_uninstall.cmake.in cmake_uninstall.cmake @ONLY)
 add_custom_target(uninstall ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake)
 
+# Prepare for Doxygen documentation
+find_package(Doxygen)
+if(DOXYGEN_FOUND)
+	set(top_srcdir ${CMAKE_CURRENT_SOURCE_DIR})
+	set(top_builddir ${CMAKE_CURRENT_BINARY_DIR})
+	configure_file(ode/doc/Doxyfile.in ode/doc/Doxyfile @ONLY)
+	add_custom_target(doc
+		COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_BINARY_DIR}/ode/doc/Doxyfile
+		WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/ode/doc
+		COMMENT "Generating API reference with Doxygen"
+		VERBATIM
+	)
+endif()
+
 # clang-format and clang-tidy targets (operate on git-modified files only)
 find_program(CLANG_FORMAT clang-format)
 find_program(CLANG_TIDY clang-tidy)
