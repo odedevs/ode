@@ -85,10 +85,17 @@ ODE_API_DEPRECATED ODE_API void dMassSetCappedCylinder(dMass *a, dReal b, int c,
 ODE_API_DEPRECATED ODE_API void dMassSetCappedCylinderTotal(dMass *a, dReal b, int c, dReal d, dReal e);
 
 
+/**
+ * @brief Mass parameters of a rigid body.
+ *
+ * Fill it with the dMassSet functions, then give it to a body with
+ * dBodySetMass(), which requires the center of mass @a c at the origin
+ * (move it there with dMassTranslate()).
+ */
 struct dMass {
-  dReal mass;
-  dVector3 c;
-  dMatrix3 I;
+  dReal mass;   /**< total mass */
+  dVector3 c;   /**< center of mass position, in the body frame */
+  dMatrix3 I;   /**< 3x3 inertia tensor in the body frame, about the body's point of reference */
 
 #ifdef __cplusplus
   dMass()

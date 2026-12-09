@@ -169,10 +169,15 @@ typedef dsizeint dcallindex_t;
 typedef int dThreadedCallFunction(void *call_context, dcallindex_t instance_index, 
   dCallReleaseeID this_releasee);
 
+/**
+ * @brief A timeout for dThreadedCallWaitFunction, relative to the time of the call.
+ *
+ * @ingroup threading
+ */
 typedef struct dxThreadedWaitTime
 {
-  time_t          wait_sec;
-  unsigned long   wait_nsec;
+  time_t          wait_sec;   /**< Whole seconds */
+  unsigned long   wait_nsec;  /**< Nanoseconds added to @a wait_sec, less than 1000000000 */
 
 } dThreadedWaitTime;
 
@@ -251,7 +256,7 @@ typedef void dThreadedCallWaitFreeFunction(dThreadingImplementationID impl, dCal
  * dependencies complete. This can be used to schedule sub-calls from a call and 
  * then pass own job to another sub-call dependent on those initial sub-calls.
  *
- * By using @ call_wait it is possible to assign a Wait ID that can later 
+ * By using @a call_wait it is possible to assign a Wait ID that can later 
  * be passed into @c dThreadedCallWaitFunction to wait for call completion.
  *
  * If @a call_name is available (and it should!) the string must remain valid until
@@ -384,26 +389,28 @@ typedef int dThreadingImplResourcesForCallsPreallocateFunction(dThreadingImpleme
 
 /**
  * @brief An interface structure with function pointers to be provided by threading implementation.
+ *
+ * @ingroup threading
  */
 typedef struct dxThreadingFunctionsInfo
 {
-  unsigned struct_size;
+  unsigned struct_size; /**< Should be assigned the size of the structure. */
   
-  dMutexGroupAllocFunction *alloc_mutex_group;
-  dMutexGroupFreeFunction *free_mutex_group;
-  dMutexGroupMutexLockFunction *lock_group_mutex;
-  dMutexGroupMutexUnlockFunction *unlock_group_mutex;
+  dMutexGroupAllocFunction *alloc_mutex_group; /**< Allocates a group of mutexes. */
+  dMutexGroupFreeFunction *free_mutex_group; /**< Deletes a group of mutexes. */
+  dMutexGroupMutexLockFunction *lock_group_mutex; /**< Locks a mutex in a group of mutexes. */
+  dMutexGroupMutexUnlockFunction *unlock_group_mutex; /**< Unlocks a mutex in a group of mutexes. */
 
-  dThreadedCallWaitAllocFunction *alloc_call_wait;
-  dThreadedCallWaitResetFunction *reset_call_wait;
-  dThreadedCallWaitFreeFunction *free_call_wait;
+  dThreadedCallWaitAllocFunction *alloc_call_wait; /**< Allocates a Wait ID that can be used to wait for a call. */
+  dThreadedCallWaitResetFunction *reset_call_wait; /**< Resets a Wait ID so that it could be used to wait for another call. */
+  dThreadedCallWaitFreeFunction *free_call_wait; /**< Frees a Wait ID. */
 
-  dThreadedCallPostFunction *post_call;
-  dThreadedCallDependenciesCountAlterFunction *alter_call_dependencies_count;
-  dThreadedCallWaitFunction *wait_call;
+  dThreadedCallPostFunction *post_call; /**< Posts a function to be called in another thread. */
+  dThreadedCallDependenciesCountAlterFunction *alter_call_dependencies_count; /**< Adds or removes extra dependencies of a call. */
+  dThreadedCallWaitFunction *wait_call; /**< Waits for a posted call to complete. */
 
-  dThreadingImplThreadCountRetrieveFunction *retrieve_thread_count;
-  dThreadingImplResourcesForCallsPreallocateFunction *preallocate_resources_for_calls; 
+  dThreadingImplThreadCountRetrieveFunction *retrieve_thread_count; /**< Retrieves the number of active threads that serve the implementation. */
+  dThreadingImplResourcesForCallsPreallocateFunction *preallocate_resources_for_calls; /**< Preallocates resources to handle posted calls. */
 
   /* 
    * Beware of Jon Watte's anger if you dare to uncomment this!

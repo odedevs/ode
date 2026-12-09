@@ -144,13 +144,22 @@ enum
 };
 
 
+/**
+ * @brief Thread count limits for world stepping.
+ *
+ * Only the fields selected by @a param_set are set or retrieved.
+ *
+ * @ingroup world
+ * @see dWorldSetSteppingThreadingParameters
+ * @see dWorldGetSteppingThreadingParameters
+ */
 typedef struct dWorldSteppingThreadingParameters
 {
     /* must always be defined */
     unsigned   param_set; /**< Combination of dWSTP_... flags */
-    unsigned   world_islands_iteration_max_threads;
-    unsigned   island_stepping_max_threads;
-    unsigned   lcp_solving_max_threads;
+    unsigned   world_islands_iteration_max_threads; /**< Thread count limit for iterating islands in parallel (dWSTP_WorldIslandsIterationMaxThreads) */
+    unsigned   island_stepping_max_threads; /**< Thread count limit for stepping each island (dWSTP_IslandSteppingMaxThreads) */
+    unsigned   lcp_solving_max_threads; /**< Thread count limit for solving the LCP (dWSTP_LCPSolvingMaxThreads) */
 
 } dWorldSteppingThreadingParameters;
 
@@ -316,22 +325,23 @@ ODE_API void dWorldCleanupWorkingMemory(dWorldID w);
  * @struct dWorldStepReserveInfo
  * @brief Memory reservation policy descriptor structure for world stepping functions.
  *
- * @c struct_size should be assigned the size of the structure.
- *
- * @c reserve_factor is a quotient that is multiplied by required memory size
- *  to allocate extra reserve whenever reallocation is needed.
- *
- * @c reserve_minimum is a minimum size that is checked against whenever reallocation 
- * is needed to allocate expected working memory minimum at once without extra 
- * reallocations as number of bodies/joints grows.
- *
  * @ingroup world
  * @see dWorldSetStepMemoryReservationPolicy
  */
 typedef struct
 {
-  unsigned struct_size;
-  float reserve_factor; /* Use float as precision does not matter here*/
+  unsigned struct_size; /**< Should be assigned the size of the structure. */
+  /**
+   * A quotient that is multiplied by required memory size to allocate extra
+   * reserve whenever reallocation is needed. Must be at least 1. A float, as
+   * precision does not matter here.
+   */
+  float reserve_factor;
+  /**
+   * A minimum size that is checked against whenever reallocation is needed to
+   * allocate expected working memory minimum at once without extra
+   * reallocations as number of bodies/joints grows.
+   */
   unsigned reserve_minimum;
 
 } dWorldStepReserveInfo;
@@ -370,25 +380,20 @@ ODE_API int dWorldSetStepMemoryReservationPolicy(dWorldID w, const dWorldStepRes
 * This structure is intended to define the functions of memory manager to be used
 * with world stepping functions.
 *
-* @c struct_size should be assigned the size of the structure
-*
-* @c alloc_block is a function to allocate memory block of given size.
-*
-* @c shrink_block is a function to shrink existing memory block to a smaller size.
-* It must preserve the contents of block head while shrinking. The new block size
-* is guaranteed to be always less than the existing one.
-*
-* @c free_block is a function to delete existing memory block.
-*
-* @ingroup init
+* @ingroup world
 * @see dWorldSetStepMemoryManager
 */
 typedef struct 
 {
-  unsigned struct_size;
-  void *(*alloc_block)(dsizeint block_size);
+  unsigned struct_size; /**< Should be assigned the size of the structure. */
+  void *(*alloc_block)(dsizeint block_size); /**< A function to allocate memory block of given size. */
+  /**
+   * A function to shrink existing memory block to a smaller size. It must
+   * preserve the contents of block head while shrinking. The new block size
+   * is guaranteed to be always less than the existing one.
+   */
   void *(*shrink_block)(void *block_pointer, dsizeint block_current_size, dsizeint block_smaller_size);
-  void (*free_block)(void *block_pointer, dsizeint block_current_size);
+  void (*free_block)(void *block_pointer, dsizeint block_current_size); /**< A function to delete existing memory block. */
 
 } dWorldStepMemoryFunctionsInfo;
 
@@ -528,6 +533,7 @@ ODE_API void dWorldImpulseToForce
  * @remarks
  * More iterations will give a more accurate solution, but will take
  * longer to compute.
+ * @param w The world affected
  * @param num The default is dWORLDQUICKSTEP_ITERATION_COUNT_DEFAULT iterations.
  */
 ODE_API void dWorldSetQuickStepNumIterations (dWorldID w, int num);
@@ -569,6 +575,7 @@ ODE_API int dWorldGetQuickStepNumIterations (dWorldID);
  * an extra iteration count was configured with @p ptr_max_num_extra_factor the extra absolute value will be
  * adjusted accordingly.
  *
+ * @param w The world affected
  * @param ptr_iteration_premature_exit_delta A margin value such that, if contact force adjustment value maximum in an iteration 
  * becomes less, the method is allowed to terminate prematurely.
  * @param ptr_max_num_extra_factor A non-negative coefficient that defines fraction of the standard iteration count to be executed extra
@@ -590,6 +597,7 @@ ODE_API void dWorldSetQuickStepDynamicIterationParameters(dWorldID w, const dRea
  *
  * At least one parameter must be not NULL for the call.
  *
+ * @param w The world queried
  * @param out_iteration_premature_exit_delta Premature Exit Delta value (can be NULL if the value is not needed).
  * @param out_max_num_extra_factor Maximum Extra Iteration Number Factor value (can be NULL if the value is not needed).
  * @param out_extra_iteration_requirement_delta Extra Iteration Requirement Delta value (can be NULL if the value is not needed).
@@ -600,7 +608,7 @@ ODE_API void dWorldGetQuickStepDynamicIterationParameters(dWorldID w, dReal *out
 
 
 /**
- * @brief Statistics structure to accumulate QuickStep iteration couunt dynamic adjustment data.
+ * @brief Statistics structure to accumulate QuickStep iteration count dynamic adjustment data.
  * @ingroup world
  *
  * @see dWorldAttachQuickStepDynamicIterationStatisticsSink
@@ -608,13 +616,13 @@ ODE_API void dWorldGetQuickStepDynamicIterationParameters(dWorldID w, dReal *out
  */
 typedef struct
 {
-    unsigned struct_size;         /*< to be initialized with the structure size */
+    unsigned struct_size;         /**< to be initialized with the structure size */
 
-    duint32 iteration_count;      /*< number of iterations executed */
+    duint32 iteration_count;      /**< number of iterations executed */
 
-    duint32 premature_exits;      /*< number of times solution took fewer than the regular iteration count */
-    duint32 prolonged_execs;      /*< number of times solution took more  than the regular iteration count */
-    duint32 full_extra_execs;     /*< number of times the assigned exit criteria were not achieved even after all extra iterations allowed */
+    duint32 premature_exits;      /**< number of times solution took fewer than the regular iteration count */
+    duint32 prolonged_execs;      /**< number of times solution took more  than the regular iteration count */
+    duint32 full_extra_execs;     /**< number of times the assigned exit criteria were not achieved even after all extra iterations allowed */
 
 } dWorldQuickStepIterationCount_DynamicAdjustmentStatistics;
 
@@ -640,6 +648,7 @@ void dWorldInitializeQuickStepIterationCount_DynamicAdjustmentStatistics(dWorldQ
  *
  * The assignment may fail if the feature is not configured within the library, or if the structure was not initialized properly.
  *
+ * @param w The world affected
  * @param var_stats A pointer to structure instance to assigned or NULL to break the previous attachment for the world.
  * @return Boolean status indicating whether the function succeeded
  * @see dWorldQuickStepIterationCount_DynamicAdjustmentStatistics
@@ -862,6 +871,7 @@ ODE_API dReal dWorldGetLinearDampingThreshold (dWorldID w);
 
 /**
  * @brief Set the world's linear damping threshold.
+ * @param w The world affected
  * @param threshold The damping won't be applied if the linear speed is
  *        below this threshold. Default is 0.01.
  * @ingroup damping
@@ -876,6 +886,7 @@ ODE_API dReal dWorldGetAngularDampingThreshold (dWorldID w);
 
 /**
  * @brief Set the world's angular damping threshold.
+ * @param w The world affected
  * @param threshold The damping won't be applied if the angular speed is
  *        below this threshold. Default is 0.01.
  * @ingroup damping
@@ -890,6 +901,7 @@ ODE_API dReal dWorldGetLinearDamping (dWorldID w);
 
 /**
  * @brief Set the world's linear damping scale.
+ * @param w The world affected
  * @param scale The linear damping scale that is to be applied to bodies.
  * Default is 0 (no damping). Should be in the interval [0, 1].
  * @ingroup damping
@@ -904,6 +916,7 @@ ODE_API dReal dWorldGetAngularDamping (dWorldID w);
 
 /**
  * @brief Set the world's angular damping scale.
+ * @param w The world affected
  * @param scale The angular damping scale that is to be applied to bodies.
  * Default is 0 (no damping). Should be in the interval [0, 1].
  * @ingroup damping
@@ -912,6 +925,7 @@ ODE_API void dWorldSetAngularDamping(dWorldID w, dReal scale);
 
 /**
  * @brief Convenience function to set body linear and angular scales.
+ * @param w The world affected
  * @param linear_scale The linear damping scale that is to be applied to bodies.
  * @param angular_scale The angular damping scale that is to be applied to bodies.
  * @ingroup damping
@@ -1321,22 +1335,26 @@ ODE_API void dBodySetTorque (dBodyID b, dReal x, dReal y, dReal z);
 /**
  * @brief Get world position of a relative point on body.
  * @ingroup bodies
+ * @param b The body.
+ * @param px,py,pz The point, in body-relative coordinates.
  * @param result will contain the result.
  */
 ODE_API void dBodyGetRelPointPos
 (
-  dBodyID, dReal px, dReal py, dReal pz,
+  dBodyID b, dReal px, dReal py, dReal pz,
   dVector3 result
 );
 
 /**
  * @brief Get velocity vector in global coords of a relative point on body.
  * @ingroup bodies
+ * @param b The body.
+ * @param px,py,pz The point, in body-relative coordinates.
  * @param result will contain the result.
  */
 ODE_API void dBodyGetRelPointVel
 (
-  dBodyID, dReal px, dReal py, dReal pz,
+  dBodyID b, dReal px, dReal py, dReal pz,
   dVector3 result
 );
 
@@ -1344,11 +1362,13 @@ ODE_API void dBodyGetRelPointVel
  * @brief Get velocity vector in global coords of a globally
  * specified point on a body.
  * @ingroup bodies
+ * @param b The body.
+ * @param px,py,pz The point, in global coordinates.
  * @param result will contain the result.
  */
 ODE_API void dBodyGetPointVel
 (
-  dBodyID, dReal px, dReal py, dReal pz,
+  dBodyID b, dReal px, dReal py, dReal pz,
   dVector3 result
 );
 
@@ -1358,33 +1378,39 @@ ODE_API void dBodyGetPointVel
  * @remarks
  * This is the inverse of dBodyGetRelPointPos()
  * @ingroup bodies
+ * @param b The body.
+ * @param px,py,pz The point, in global coordinates.
  * @param result will contain the result.
  */
 ODE_API void dBodyGetPosRelPoint
 (
-  dBodyID, dReal px, dReal py, dReal pz,
+  dBodyID b, dReal px, dReal py, dReal pz,
   dVector3 result
 );
 
 /**
  * @brief Convert from local to world coordinates.
  * @ingroup bodies
+ * @param b The body.
+ * @param px,py,pz The vector, in body-relative coordinates.
  * @param result will contain the result.
  */
 ODE_API void dBodyVectorToWorld
 (
-  dBodyID, dReal px, dReal py, dReal pz,
+  dBodyID b, dReal px, dReal py, dReal pz,
   dVector3 result
 );
 
 /**
  * @brief Convert from world to local coordinates.
  * @ingroup bodies
+ * @param b The body.
+ * @param px,py,pz The vector, in global coordinates.
  * @param result will contain the result.
  */
 ODE_API void dBodyVectorFromWorld
 (
-  dBodyID, dReal px, dReal py, dReal pz,
+  dBodyID b, dReal px, dReal py, dReal pz,
   dVector3 result
 );
 
@@ -1511,6 +1537,7 @@ ODE_API int dBodyIsEnabled (dBodyID);
 /**
  * @brief Set whether the body is influenced by the world's gravity or not.
  * @ingroup bodies
+ * @param b The body affected
  * @param mode when nonzero gravity affects this body.
  * @remarks
  * Newly created bodies are always influenced by the world's gravity.
@@ -1576,6 +1603,7 @@ ODE_API dReal dBodyGetLinearDamping (dBodyID b);
 
 /**
  * @brief Set the body's linear damping scale.
+ * @param b The body affected
  * @param scale The linear damping scale. Should be in the interval [0, 1].
  * @ingroup damping
  * @remarks From now on the body will not use the world's linear damping
@@ -1594,6 +1622,7 @@ ODE_API dReal dBodyGetAngularDamping (dBodyID b);
 
 /**
  * @brief Set the body's angular damping scale.
+ * @param b The body affected
  * @param scale The angular damping scale. Should be in the interval [0, 1].
  * @ingroup damping
  * @remarks From now on the body will not use the world's angular damping
@@ -1604,6 +1633,7 @@ ODE_API void dBodySetAngularDamping(dBodyID b, dReal scale);
 
 /**
  * @brief Convenience function to set linear and angular scales at once.
+ * @param b The body affected
  * @param linear_scale The linear damping scale. Should be in the interval [0, 1].
  * @param angular_scale The angular damping scale. Should be in the interval [0, 1].
  * @ingroup damping
@@ -1619,6 +1649,7 @@ ODE_API dReal dBodyGetLinearDampingThreshold (dBodyID b);
 
 /**
  * @brief Set the body's linear damping threshold.
+ * @param b The body affected
  * @param threshold The linear threshold to be used. Damping
  *      is only applied if the linear speed is above this limit.
  * @ingroup damping
@@ -1633,6 +1664,7 @@ ODE_API dReal dBodyGetAngularDampingThreshold (dBodyID b);
 
 /**
  * @brief Set the body's angular damping threshold.
+ * @param b The body affected
  * @param threshold The angular threshold to be used. Damping is
  *      only used if the angular speed is above this limit.
  * @ingroup damping
@@ -1675,6 +1707,7 @@ ODE_API int dBodyGetGyroscopicMode(dBodyID b);
  * stability. It also helps turning spining objects, like cars'
  * wheels.
  *
+ * @param b The body affected
  * @param enabled   nonzero (default) to enable gyroscopic term, 0
  * to disable.
  * @ingroup bodies
@@ -2100,7 +2133,7 @@ ODE_API void dJointSetHingeParam (dJointID, int parameter, dReal value);
  *
  * That is, it applies a torque with specified magnitude in the direction
  * of the hinge axis, to body 1, and with the same magnitude but in opposite
- * direction to body 2. This function is just a wrapper for dBodyAddTorque()}
+ * direction to body 2. This function is just a wrapper for dBodyAddTorque().
  * @ingroup joints
  */
 ODE_API void dJointAddHingeTorque(dJointID joint, dReal torque);
@@ -2112,6 +2145,17 @@ ODE_API void dJointAddHingeTorque(dJointID joint, dReal torque);
 ODE_API void dJointSetSliderAxis (dJointID, dReal x, dReal y, dReal z);
 
 /**
+ * @brief Set the joint axis and shift the joint's reference point.
+ *
+ * Does the same as dJointSetSliderAxis(). Then, if the slider connects a
+ * body to the static environment, it moves the joint's reference point
+ * from the body's current position by (@a ax, @a ay, @a az): the body is
+ * pulled onto the line along the axis through that point, and
+ * dJointGetSliderPosition() measures from it. When the slider connects
+ * two bodies, the shift is ignored.
+ *
+ * @param x,y,z The axis, in world coordinates.
+ * @param ax,ay,az The shift of the reference point, in world coordinates.
  * @ingroup joints
  */
 ODE_API void dJointSetSliderAxisDelta (dJointID, dReal x, dReal y, dReal z, dReal ax, dReal ay, dReal az);
@@ -2338,7 +2382,7 @@ ODE_API void dJointSetPRParam (dJointID, int parameter, dReal value);
  *
  * That is, it applies a torque with specified magnitude in the direction 
  * of the rotoide axis, to body 1, and with the same magnitude but in opposite
- * direction to body 2. This function is just a wrapper for dBodyAddTorque()}
+ * direction to body 2. This function is just a wrapper for dBodyAddTorque().
  * @ingroup joints
  */
 ODE_API void dJointAddPRTorque (dJointID j, dReal torque);
@@ -2589,12 +2633,13 @@ ODE_API void dJointAddAMotorTorques (dJointID, dReal torque1, dReal torque2, dRe
 ODE_API void dJointSetLMotorNumAxes (dJointID, int num);
 
 /**
- * @brief Set the AMotor axes.
+ * @brief Set the LMotor axes.
  * @param anum selects the axis to change (0,1 or 2).
  * @param rel Each axis can have one of three "relative orientation" modes
  * \li 0: The axis is anchored to the global frame.
  * \li 1: The axis is anchored to the first body.
  * \li 2: The axis is anchored to the second body.
+ * @param x,y,z The axis.
  * @remarks The axis vector is always specified in global coordinates
  * regardless of the setting of rel.
  * @ingroup joints
@@ -2608,17 +2653,19 @@ ODE_API void dJointSetLMotorAxis (dJointID, int anum, int rel, dReal x, dReal y,
 ODE_API void dJointSetLMotorParam (dJointID, int parameter, dReal value);
 
 /**
+ * @brief set a parameter of the plane-2d joint's motor along the world x axis
  * @ingroup joints
  */
 ODE_API void dJointSetPlane2DXParam (dJointID, int parameter, dReal value);
 
 /**
+ * @brief set a parameter of the plane-2d joint's motor along the world y axis
  * @ingroup joints
  */
-
 ODE_API void dJointSetPlane2DYParam (dJointID, int parameter, dReal value);
 
 /**
+ * @brief set a parameter of the plane-2d joint's motor around the world z axis
  * @ingroup joints
  */
 ODE_API void dJointSetPlane2DAngleParam (dJointID, int parameter, dReal value);
@@ -3541,14 +3588,28 @@ ODE_API dReal dJointGetDHingeParam(dJointID, int parameter);
 
 
 /**
+ * @brief Find a joint that connects two bodies.
+ *
+ * @param b1,b2 The bodies. One of them can be 0, to find a joint that
+ * connects the other body to the static environment.
+ * @return a joint that connects the two bodies, or 0 if there is none.
  * @ingroup joints
+ * @see dConnectingJointList
  */
-ODE_API dJointID dConnectingJoint (dBodyID, dBodyID);
+ODE_API dJointID dConnectingJoint (dBodyID b1, dBodyID b2);
 
 /**
+ * @brief List the joints that connect two bodies.
+ *
+ * @param b1,b2 The bodies. One of them can be 0, to list the joints that
+ * connect the other body to the static environment.
+ * @param[out] out_list Receives the joints. It must have room for all of
+ * them: dBodyGetNumJoints() of a nonzero body gives an upper bound.
+ * @return the number of joints written to @a out_list.
  * @ingroup joints
+ * @see dConnectingJoint
  */
-ODE_API int dConnectingJointList (dBodyID, dBodyID, dJointID*);
+ODE_API int dConnectingJointList (dBodyID b1, dBodyID b2, dJointID *out_list);
 
 /**
  * @brief Utility function
