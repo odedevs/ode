@@ -53,23 +53,38 @@ enum {
 };
 
 
+/**
+ * @brief Surface properties of a contact, used by the contact joint.
+ *
+ * @a mode and @a mu are always used. Each other field is used only when the
+ * flag named in its description is set in @a mode.
+ *
+ * Friction and rolling friction limits are fixed force (or torque) limits by
+ * default. The dContactApprox1 flags make them coefficients instead, which
+ * are multiplied by the normal force (friction pyramid approximation).
+ *
+ * @ingroup joints
+ */
 typedef struct dSurfaceParameters {
   /* must always be defined */
-  int   mode;
-  dReal mu;
+  int   mode;                   /**< Bitwise OR of dContactMu2, dContactBounce and the other dContact flags */
+  dReal mu;                     /**< Coulomb friction in friction direction 1, and in direction 2 unless dContactMu2 is set: 0 for none, dInfinity to never slip */
 
   /* only defined if the corresponding flag is set in mode */
-  dReal mu2;
-  dReal rho;                    /**< Rolling friction */
-  dReal rho2;
-  dReal rhoN;                   /**< Spinning friction */
-  dReal bounce;                 /**< Coefficient of restitution */
-  dReal bounce_vel;             /**< Bouncing threshold */
-  dReal soft_erp;
-  dReal soft_cfm;
-  dReal motion1,motion2,motionN;
-  dReal slip1,slip2;
-  dReal inward_force_limit;     /**< Inward force limit (zero or a negative number up to -dInfinity) */
+  dReal mu2;                    /**< Coulomb friction in friction direction 2 (dContactMu2) */
+  dReal rho;                    /**< Rolling friction around friction direction 1, and around all three axes unless dContactAxisDep is set (dContactRolling) */
+  dReal rho2;                   /**< Rolling friction around friction direction 2 (dContactRolling and dContactAxisDep) */
+  dReal rhoN;                   /**< Spinning friction, around the contact normal (dContactRolling and dContactAxisDep) */
+  dReal bounce;                 /**< Coefficient of restitution, from 0 (no bounce) to 1 (dContactBounce) */
+  dReal bounce_vel;             /**< Bouncing threshold: minimum incoming velocity for a bounce (dContactBounce) */
+  dReal soft_erp;               /**< Error reduction parameter of the contact normal, used instead of the world's (dContactSoftERP) */
+  dReal soft_cfm;               /**< Constraint force mixing of the contact normal, used instead of the world's (dContactSoftCFM) */
+  dReal motion1;                /**< Surface velocity in friction direction 1, like a conveyor belt (dContactMotion1) */
+  dReal motion2;                /**< Surface velocity in friction direction 2 (dContactMotion2) */
+  dReal motionN;                /**< Surface velocity along the contact normal (dContactMotionN) */
+  dReal slip1;                  /**< Force-dependent slip in friction direction 1: the surfaces slide at a speed proportional to the tangential force (dContactSlip1) */
+  dReal slip2;                  /**< Force-dependent slip in friction direction 2 (dContactSlip2) */
+  dReal inward_force_limit;     /**< Inward force limit, zero or a negative number up to -dInfinity (dContactInelastic) */
 } dSurfaceParameters;
 
 
@@ -88,20 +103,27 @@ typedef struct dSurfaceParameters {
  * @ingroup collide
  */
 typedef struct dContactGeom {
-    dVector3 pos;          /*< contact position*/
-    dVector3 normal;       /*< normal vector*/
-    dReal depth;           /*< penetration depth*/
-    dGeomID g1,g2;         /*< the colliding geoms*/
-    int side1,side2;       /*< (to be documented)*/
+    dVector3 pos;          /**< contact position*/
+    dVector3 normal;       /**< normal vector*/
+    dReal depth;           /**< penetration depth*/
+    dGeomID g1;            /**< the first colliding geom*/
+    dGeomID g2;            /**< the second colliding geom*/
+    int side1;             /**< index of the triangle of @a g1 in contact if @a g1 is a triangle mesh, -1 otherwise*/
+    int side2;             /**< index of the triangle of @a g2 in contact if @a g2 is a triangle mesh, -1 otherwise*/
 } dContactGeom;
 
 
-/* contact info used by contact joint */
-
+/**
+ * @brief Contact information used by the contact joint.
+ *
+ * Pass it to dJointCreateContact().
+ *
+ * @ingroup joints
+ */
 typedef struct dContact {
-  dSurfaceParameters surface;
-  dContactGeom geom;
-  dVector3 fdir1;
+  dSurfaceParameters surface;   /**< surface properties, set by the user */
+  dContactGeom geom;            /**< contact point, as filled in by dCollide() */
+  dVector3 fdir1;               /**< friction direction 1 if dContactFDir1 is set in surface.mode, computed otherwise: a unit vector perpendicular to the contact normal. Direction 2 is perpendicular to both. */
 } dContact;
 
 

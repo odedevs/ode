@@ -178,7 +178,7 @@ typedef void (dThreadReadyToServeCallback)(void *callback_context);
  * This function can be used to provide external threads instead of ODE's built-in
  * thread pools.
  *
- * The optional callback @readiness_callback is called after the thread has reached 
+ * The optional callback @p readiness_callback is called after the thread has reached 
  * and has registered within the implementation. The implementation should not 
  * be used until all dedicated threads register within it as otherwise it will not
  * have accurate view of the execution resources available.
@@ -213,6 +213,7 @@ ODE_API void dExternalThreadingServeMultiThreadedImplementation(dThreadingImplem
  * @param thread_count Number of threads to start in pool
  * @param stack_size Size of stack to be used for every thread or 0 for system default value
  * @param ode_data_allocate_flags Flags to be passed to @c dAllocateODEDataForThread on behalf of each thread
+ * @param reserved Reserved for future use, pass NULL
  * @returns ID of object allocated or NULL on failure
  *
  * @ingroup threading
