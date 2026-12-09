@@ -272,12 +272,12 @@ ODE_API int dGeomIsSpace (dGeomID geom);
 
 /**
  * @brief Query for the space containing a particular geom.
- * @param geom the geom to query
+ * @param g the geom to query
  * @returns The space that contains the geom, or NULL if the geom is
  *          not contained by a space.
  * @ingroup collide
  */
-ODE_API dSpaceID dGeomGetSpace (dGeomID);
+ODE_API dSpaceID dGeomGetSpace (dGeomID g);
 
 
 /**
@@ -340,23 +340,23 @@ ODE_API void dGeomSetCollideBits (dGeomID geom, unsigned long bits);
 /**
  * @brief Get the "category" bitfield for the given geom.
  *
- * @param geom the geom to set
- * @param bits the new bitfield value
+ * @param geomId the geom from which to get the category bitfield
+ * @return the bitfield value
  * @sa dGeomSetCategoryBits
  * @ingroup collide
  */
-ODE_API unsigned long dGeomGetCategoryBits (dGeomID);
+ODE_API unsigned long dGeomGetCategoryBits (dGeomID geomId);
 
 
 /**
  * @brief Get the "collide" bitfield for the given geom.
  *
- * @param geom the geom to set
- * @param bits the new bitfield value
+ * @param geomId the geom from which to get the collide bitfield
+ * @return the bitfield value
  * @sa dGeomSetCollideBits
  * @ingroup collide
  */
-ODE_API unsigned long dGeomGetCollideBits (dGeomID);
+ODE_API unsigned long dGeomGetCollideBits (dGeomID geomId);
 
 
 /**
@@ -621,10 +621,10 @@ ODE_API void dGeomSetOffsetWorldRotation (dGeomID geom, const dMatrix3 R);
  * If the geom did not have an offset, it is automatically created.
  *
  * @param geom the geom to set.
- * @param Q the new rotation.
+ * @param quat the new rotation.
  * @ingroup collide
  */
-ODE_API void dGeomSetOffsetWorldQuaternion (dGeomID geom, const dQuaternion);
+ODE_API void dGeomSetOffsetWorldQuaternion (dGeomID geom, const dQuaternion quat);
 
 
 /**
@@ -1429,8 +1429,8 @@ ODE_API void dGeomHeightfieldDataBuildDouble( dHeightfieldDataID d,
  * A close fit will yield a more efficient collision check.
  *
  * @param d A dHeightfieldDataID created by dGeomHeightfieldDataCreate
- * @param min_height The new minimum height value. Scale, offset and thickness is then applied.
- * @param max_height The new maximum height value. Scale and offset is then applied.
+ * @param minHeight The new minimum height value. Scale, offset and thickness is then applied.
+ * @param maxHeight The new maximum height value. Scale and offset is then applied.
  * @ingroup collide
  */
 ODE_API void dGeomHeightfieldDataSetBounds( dHeightfieldDataID d,

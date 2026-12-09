@@ -41,6 +41,19 @@
 extern "C" {
 #endif
 
+/**
+ * @defgroup threading Threading
+ *
+ * A world can step its islands and solve its LCPs in several threads. The
+ * threads are provided by a threading implementation, assigned to the world
+ * with dWorldSetStepThreadingImplementation().
+ *
+ * ODE has a built-in implementation, which can be self-threaded or served by
+ * a thread pool (see threading_impl.h). An application can also supply its
+ * own implementation by filling a dThreadingFunctionsInfo structure with the
+ * function types declared in threading.h.
+ */
+
 
 struct dxThreadingImplementation;
 typedef struct dxThreadingImplementation *dThreadingImplementationID;
@@ -63,7 +76,7 @@ typedef struct dxMutexGroup *dMutexGroupID;
  *
  * @param impl Threading implementation ID
  * @param Mutex_count Number of Mutex to create
- * @Mutex_names_ptr Pointer to optional Mutex names array to be associated with individual Mutex
+ * @param Mutex_names_ptr Pointer to optional Mutex names array to be associated with individual Mutex
  * @returns MutexGroup ID or NULL if error occurred.
  *
  * @ingroup threading
@@ -105,7 +118,7 @@ typedef void dMutexGroupFreeFunction (dThreadingImplementationID impl, dMutexGro
  */
 typedef void dMutexGroupMutexLockFunction (dThreadingImplementationID impl, dMutexGroupID mutex_group, dmutexindex_t mutex_index);
 
-/**
+/*
  * @brief Attempts to lock a mutex in a group of mutexes.
  *
  * The function is to lock the requested mutex if it is unoccupied or 
