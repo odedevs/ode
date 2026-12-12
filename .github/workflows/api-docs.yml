@@ -1,0 +1,156 @@
+name: 📚 API reference
+
+# Builds the Doxygen API reference of every release from 0.16 on, plus the
+# default branch, and publishes them on GitHub Pages as /<version>/, /latest/
+# (the newest release) and an index page. Every deployment rebuilds every
+# version, so nothing generated is stored in the repository.
+#
+# A manual run with a tag or branch name builds only that version and does not
+# deploy: download the "github-pages" artifact to check the result.
+
+on:
+  push:
+    branches: [master]
+    # Release tags only (0.16, 0.16.6): other tags such as 0.16.6-sim are ignored.
+    tags: ['[0-9]+.[0-9]+', '[0-9]+.[0-9]+.[0-9]+']
+    # Path filters only apply to branch pushes; every release tag triggers a build.
+    paths:
+      - 'include/ode/**'
+      - 'ode/doc/**'
+      - 'web/ODElogo.png'
+      - 'CMakeLists.txt'
+      - '.github/scripts/api-docs-*.sh'
+      - '.github/workflows/api-docs.yml'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Build only this tag or branch, without deploying (leave empty to build and deploy every version)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# One deployment at a time; let a running one finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Oldest release to document.
+  OLDEST_VERSION: '0.16'
+
+jobs:
+  versions:
+    name: '🗂️ List versions'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+    - name: '🧰 Checkout'
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+
+    - name: '🗂️ List versions'
+      id: list
+      env:
+        ONLY: ${{ inputs.tag }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        # Each entry: the git ref to read the headers from, and the folder name.
+        entry() { jq -nc --arg ref "$1" --arg name "${2//\//-}" '{ref: $ref, name: $name}'; }
+        {
+          if [ -n "$ONLY" ]; then
+            if git rev-parse -q --verify "refs/tags/$ONLY" > /dev/null; then
+              entry "$ONLY" "$ONLY"
+            else
+              entry "origin/$ONLY" "$ONLY"
+            fi
+          else
+            git tag -l | grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V | while read -r tag; do
+              if [ "$(printf '%s\n' "$OLDEST_VERSION" "$tag" | sort -V | head -n 1)" = "$OLDEST_VERSION" ]; then
+                entry "$tag" "$tag"
+              fi
+            done
+            entry "origin/$DEFAULT_BRANCH" "$DEFAULT_BRANCH"
+          fi
+        } | jq -sc . > matrix.json
+        cat matrix.json
+        echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: '📝 Build ${{ matrix.name }}'
+    needs: versions
+    runs-on: ubuntu-latest
+    # A version that fails to build is left out of the site instead of blocking it.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.versions.outputs.matrix) }}
+    steps:
+    - name: '🧰 Checkout'
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+
+    - name: '📦 Install Doxygen'
+      run: >-
+        sudo apt-get update ;
+        sudo apt-get install -y --no-install-recommends doxygen
+
+    - name: '📝 Run Doxygen'
+      env:
+        REF: ${{ matrix.ref }}
+        NAME: ${{ matrix.name }}
+      run: bash .github/scripts/api-docs-build.sh "$REF" "site/$NAME" "$NAME"
+
+    - name: '📤 Upload'
+      uses: actions/upload-artifact@v7
+      with:
+        name: api-docs-${{ matrix.name }}
+        path: site/
+        retention-days: 1
+
+  assemble:
+    name: '🧩 Assemble site'
+    needs: [versions, build]
+    if: ${{ !cancelled() && needs.versions.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+    - name: '🧰 Checkout'
+      uses: actions/checkout@v6
+
+    - name: '📥 Download versions'
+      uses: actions/download-artifact@v8
+      with:
+        pattern: api-docs-*
+        path: site/
+        merge-multiple: true
+
+    - name: '🧩 Add latest/ and the index page'
+      run: bash .github/scripts/api-docs-assemble.sh site
+
+    - name: '📤 Upload site'
+      uses: actions/upload-pages-artifact@v5
+      with:
+        path: site/
+
+  deploy:
+    name: '🚀 Deploy'
+    needs: assemble
+    # Forks build the site but never publish it; a single-version manual run is
+    # never published either, since a deployment replaces the whole site.
+    if: ${{ github.repository == 'odedevs/ode' && !inputs.tag }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - name: '🚀 Deploy to GitHub Pages'
+      id: deployment
+      uses: actions/deploy-pages@v5
