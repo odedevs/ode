@@ -30,11 +30,13 @@ extern "C" {
 #endif
 
 
-/* stop watch objects */
-
+/**
+ * @brief Stopwatch that accumulates the time between dStopwatchStart() and
+ * dStopwatchStop() calls; dStopwatchTime() returns the total in seconds.
+ */
 typedef struct dStopwatch {
-  double time;			/* total clock count */
-  unsigned long cc[2];		/* clock count since last `start' */
+  double time;          /**< total clock count */
+  unsigned long cc[2];  /**< clock reading at the last dStopwatchStart(), in a platform-specific format */
 } dStopwatch;
 
 ODE_API void dStopwatchReset (dStopwatch *);

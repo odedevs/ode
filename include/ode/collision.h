@@ -272,12 +272,12 @@ ODE_API int dGeomIsSpace (dGeomID geom);
 
 /**
  * @brief Query for the space containing a particular geom.
- * @param geom the geom to query
+ * @param g the geom to query
  * @returns The space that contains the geom, or NULL if the geom is
  *          not contained by a space.
  * @ingroup collide
  */
-ODE_API dSpaceID dGeomGetSpace (dGeomID);
+ODE_API dSpaceID dGeomGetSpace (dGeomID g);
 
 
 /**
@@ -340,23 +340,23 @@ ODE_API void dGeomSetCollideBits (dGeomID geom, unsigned long bits);
 /**
  * @brief Get the "category" bitfield for the given geom.
  *
- * @param geom the geom to set
- * @param bits the new bitfield value
+ * @param geomId the geom from which to get the category bitfield
+ * @return the bitfield value
  * @sa dGeomSetCategoryBits
  * @ingroup collide
  */
-ODE_API unsigned long dGeomGetCategoryBits (dGeomID);
+ODE_API unsigned long dGeomGetCategoryBits (dGeomID geomId);
 
 
 /**
  * @brief Get the "collide" bitfield for the given geom.
  *
- * @param geom the geom to set
- * @param bits the new bitfield value
+ * @param geomId the geom from which to get the collide bitfield
+ * @return the bitfield value
  * @sa dGeomSetCollideBits
  * @ingroup collide
  */
-ODE_API unsigned long dGeomGetCollideBits (dGeomID);
+ODE_API unsigned long dGeomGetCollideBits (dGeomID geomId);
 
 
 /**
@@ -464,6 +464,8 @@ ODE_API int dGeomLowLevelControl (dGeomID geom, int controlClass, int controlCod
  * returned.
  *
  * @ingroup collide
+ * @param geom the geom to query.
+ * @param px,py,pz The point, in geom-relative coordinates.
  * @param result will contain the result.
  */
 ODE_API void dGeomGetRelPointPos
@@ -482,6 +484,8 @@ ODE_API void dGeomGetRelPointPos
  * @remarks
  * This is the inverse of dGeomGetRelPointPos()
  * @ingroup collide
+ * @param geom the geom to query.
+ * @param px,py,pz The point, in global coordinates.
  * @param result will contain the result.
  */
 ODE_API void dGeomGetPosRelPoint
@@ -497,6 +501,8 @@ ODE_API void dGeomGetPosRelPoint
  * returned.
  *
  * @ingroup collide
+ * @param geom the geom to query.
+ * @param px,py,pz The vector, in geom-relative coordinates.
  * @param result will contain the result.
  */
 ODE_API void dGeomVectorToWorld
@@ -512,6 +518,8 @@ ODE_API void dGeomVectorToWorld
  * returned.
  *
  * @ingroup collide
+ * @param geom the geom to query.
+ * @param px,py,pz The vector, in global coordinates.
  * @param result will contain the result.
  */
 ODE_API void dGeomVectorFromWorld
@@ -621,10 +629,10 @@ ODE_API void dGeomSetOffsetWorldRotation (dGeomID geom, const dMatrix3 R);
  * If the geom did not have an offset, it is automatically created.
  *
  * @param geom the geom to set.
- * @param Q the new rotation.
+ * @param quat the new rotation.
  * @ingroup collide
  */
-ODE_API void dGeomSetOffsetWorldQuaternion (dGeomID geom, const dQuaternion);
+ODE_API void dGeomSetOffsetWorldQuaternion (dGeomID geom, const dQuaternion quat);
 
 
 /**
@@ -765,10 +773,12 @@ ODE_API void dGeomGetOffsetQuaternion (dGeomID geom, dQuaternion result);
  * @param contact Points to an array of dContactGeom structures. The array
  * must be able to hold at least the maximum number of contacts. These
  * dContactGeom structures may be embedded within larger structures in the
- * array -- the skip parameter is the byte offset from one dContactGeom to
- * the next in the array. If skip is sizeof(dContactGeom) then contact
- * points to a normal (C-style) array. It is an error for skip to be smaller
- * than sizeof(dContactGeom).
+ * array.
+ *
+ * @param skip The byte offset from one dContactGeom to the next in the
+ * array. If skip is sizeof(dContactGeom) then contact points to a normal
+ * (C-style) array. It is an error for skip to be smaller than
+ * sizeof(dContactGeom).
  *
  * @returns If the geoms intersect, this function returns the number of contact
  * points generated (and updates the contact array), otherwise it returns 0
@@ -1113,7 +1123,7 @@ typedef struct dxHeightfieldData* dHeightfieldDataID;
  * @param p_user_data User data specified when creating the dHeightfieldDataID
  * @param x The index of a sample in the local x axis. It is a value
  * in the range zero to ( nWidthSamples - 1 ).
- * @param x The index of a sample in the local z axis. It is a value
+ * @param z The index of a sample in the local z axis. It is a value
  * in the range zero to ( nDepthSamples - 1 ).
  *
  * @return The sample height which is then scaled and offset using the
@@ -1183,9 +1193,13 @@ ODE_API void dGeomHeightfieldDataDestroy( dHeightfieldDataID d );
  * configured to specify the format of the height data.
  * This call specifies that the heightfield data is computed by
  * the user and it should use the given callback when determining
- * the height of a given element of it's shape.
+ * the height of a given element of its shape.
  *
  * @param d A new dHeightfieldDataID created by dGeomHeightfieldDataCreate
+ *
+ * @param pUserData User data passed to @a pCallback.
+ * @param pCallback The function that returns the height of each sample;
+ * see dHeightfieldGetHeight.
  *
  * @param width Specifies the total 'width' of the heightfield along
  * the geom's local x axis.
@@ -1429,8 +1443,8 @@ ODE_API void dGeomHeightfieldDataBuildDouble( dHeightfieldDataID d,
  * A close fit will yield a more efficient collision check.
  *
  * @param d A dHeightfieldDataID created by dGeomHeightfieldDataCreate
- * @param min_height The new minimum height value. Scale, offset and thickness is then applied.
- * @param max_height The new maximum height value. Scale and offset is then applied.
+ * @param minHeight The new minimum height value. Scale, offset and thickness is then applied.
+ * @param maxHeight The new maximum height value. Scale and offset is then applied.
  * @ingroup collide
  */
 ODE_API void dGeomHeightfieldDataSetBounds( dHeightfieldDataID d,
@@ -1494,12 +1508,17 @@ typedef dColliderFn * dGetColliderFnFn (int num);
 typedef void dGeomDtorFn (dGeomID o);
 typedef int dAABBTestFn (dGeomID o1, dGeomID o2, dReal aabb[6]);
 
+/**
+ * @brief Description of a custom geom class, for dCreateGeomClass().
+ *
+ * @ingroup collide
+ */
 typedef struct dGeomClass {
-  int bytes;
-  dGetColliderFnFn *collider;
-  dGetAABBFn *aabb;
-  dAABBTestFn *aabb_test;
-  dGeomDtorFn *dtor;
+  int bytes;                    /**< Size of the class data allocated for each geom, see dGeomGetClassData() */
+  dGetColliderFnFn *collider;   /**< Returns the collider function for geoms of the given class number, or 0 if there is none */
+  dGetAABBFn *aabb;             /**< Computes the axis-aligned bounding box of a geom, in the same layout as dGeomGetAABB() */
+  dAABBTestFn *aabb_test;       /**< Optional early-exit test for spaces: returns 0 if the other geom, whose AABB is given, cannot touch this one, 1 otherwise */
+  dGeomDtorFn *dtor;            /**< Optional, called when a geom of the class is destroyed, before its class data is freed */
 } dGeomClass;
 
 ODE_API int dCreateGeomClass (const dGeomClass *classptr);
